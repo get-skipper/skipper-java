@@ -95,9 +95,9 @@ public final class SheetsWriter {
         boolean allowDeletes = "true".equalsIgnoreCase(System.getenv("SKIPPER_SYNC_ALLOW_DELETE"));
         if (!orphanedRowIndices.isEmpty()) {
             if (!allowDeletes) {
-                SkipperLogger.logf("[skipper] %d orphaned row(s) found in \"%s\".",
+                SkipperLogger.logf("%d orphaned row(s) found in \"%s\".",
                         orphanedRowIndices.size(), sheetName);
-                SkipperLogger.log("[skipper] Set SKIPPER_SYNC_ALLOW_DELETE=true to prune them.");
+                SkipperLogger.log("Set SKIPPER_SYNC_ALLOW_DELETE=true to prune them.");
             } else {
                 deleteRows(spreadsheetId, primary.sheetId(), orphanedRowIndices);
                 SkipperLogger.logf("Sync: deleted %d orphaned row(s).", orphanedRowIndices.size());

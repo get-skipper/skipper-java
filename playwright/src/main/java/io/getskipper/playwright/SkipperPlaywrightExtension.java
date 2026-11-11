@@ -74,9 +74,9 @@ public class SkipperPlaywrightExtension
         SkipperState.setConfig(config);
         try {
             SkipperResolver resolver = new SkipperResolver(config);
-            resolver.initialize();
+            SkipperResolver.Source source = resolver.initialize();
             SkipperState.setResolver(resolver);
-            SkipperLogger.log("Skipper initialized for Playwright tests.");
+            if (source == SkipperResolver.Source.API) SkipperLogger.log("Skipper initialized for Playwright tests.");
         } catch (Exception e) {
             System.err.println("[skipper] Failed to initialize: " + e.getMessage());
         }

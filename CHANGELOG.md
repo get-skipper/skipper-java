@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-11-11
+
+### Changed
+
+- `SkipperResolver.initialize()` now returns a `SkipperResolver.Source` (`API`, `CACHE` or `FAIL_OPEN`) telling where the test entries came from.
+
+### Fixed
+
+- Cache fallback and fail-open messages are now always printed as warnings (not only with `SKIPPER_DEBUG=true`) and include the underlying error (#6).
+- The JUnit 5, TestNG, Cucumber and Playwright integrations no longer log "Skipper initialized" when the spreadsheet could not be loaded (#6).
+- Removed the duplicated `[skipper] [skipper]` prefix from some log messages.
+
 ## [1.2.0] - 2026-04-20
 
 ### Added

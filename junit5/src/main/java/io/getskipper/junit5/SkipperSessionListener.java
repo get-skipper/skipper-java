@@ -67,10 +67,10 @@ public class SkipperSessionListener implements LauncherSessionListener {
         sessionConfig = config;
         try {
             SkipperResolver resolver = new SkipperResolver(config);
-            resolver.initialize();
+            SkipperResolver.Source source = resolver.initialize();
             SkipperState.setResolver(resolver);
             sessionResolver = resolver;
-            SkipperLogger.log("Skipper initialized successfully.");
+            if (source == SkipperResolver.Source.API) SkipperLogger.log("Skipper initialized successfully.");
 
             // Cross-classloader: serialize cache to a temp file so SkipperExtension can
             // restore it even when loaded by a different classloader (Gradle test worker).

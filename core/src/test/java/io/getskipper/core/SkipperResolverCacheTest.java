@@ -82,4 +82,13 @@ class SkipperResolverCacheTest {
         SkipperResolver resolver = SkipperResolver.forTesting(DUMMY_CONFIG, java.util.List.of());
         assertThat(resolver.isTestEnabled("any/test/AnyTest.java > AnyTest > anyMethod")).isTrue();
     }
+
+    @Test
+    void initialize_withInvalidCredentials_doesNotReportApi() throws Exception {
+        SkipperConfig config = SkipperConfig.builder(
+                "dummy-spreadsheet-id", new FileCredentials(tempDir.resolve("missing.json").toString())).build();
+        // CACHE if another test left a fresh .skipper-cache.json behind, FAIL_OPEN otherwise
+        assertThat(new SkipperResolver(config).initialize())
+                .isIn(SkipperResolver.Source.CACHE, SkipperResolver.Source.FAIL_OPEN);
+    }
 }

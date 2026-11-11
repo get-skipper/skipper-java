@@ -46,9 +46,9 @@ public class SkipperListener implements ISuiteListener, ITestListener {
         SkipperState.setConfig(config);
         try {
             SkipperResolver resolver = new SkipperResolver(config);
-            resolver.initialize();
+            SkipperResolver.Source source = resolver.initialize();
             SkipperState.setResolver(resolver);
-            SkipperLogger.log("Skipper initialized for TestNG suite.");
+            if (source == SkipperResolver.Source.API) SkipperLogger.log("Skipper initialized for TestNG suite.");
         } catch (Exception e) {
             System.err.println("[skipper] Failed to initialize: " + e.getMessage());
         }

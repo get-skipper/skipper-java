@@ -25,6 +25,9 @@ public final class SkipperResolver {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /** Where {@link #initialize()} got the test entries from. */
+    public enum Source { API, CACHE, FAIL_OPEN }
+
     private final SkipperConfig config;
 
     /** Normalized test ID → disabledUntil (null = in sheet but no date set) */
@@ -51,8 +54,10 @@ public final class SkipperResolver {
      *       no valid cache exists, run all tests instead of throwing. Set to {@code false} to
      *       restore the original crash behaviour.</li>
      * </ul>
+     *
+     * @return where the entries came from; only {@link Source#API} means the spreadsheet was fetched
      */
-    public void initialize() throws IOException {
+    public Source initialize() throws IOException {
         String cacheFile = System.getenv().getOrDefault("SKIPPER_CACHE_FILE", ".skipper-cache.json");
         int cacheTtl = Integer.parseInt(
                 System.getenv().getOrDefault("SKIPPER_CACHE_TTL", "300"));
@@ -70,17 +75,20 @@ public final class SkipperResolver {
             }
             SkipperLogger.logf("Resolver initialized with %d cached entries.", cache.size());
             writeCacheFile(cacheFile, cache);
+            return Source.API;
         } catch (Exception err) {
             Map<String, Instant> fromCache = readCacheFile(cacheFile, cacheTtl);
             if (fromCache != null) {
                 cache = fromCache;
-                SkipperLogger.logf("[skipper] API failed, using on-disk cache (%s).", cacheFile);
-                return;
+                SkipperLogger.warn("Spreadsheet could not be loaded (" + err.getMessage()
+                        + "), using on-disk cache (" + cacheFile + ").");
+                return Source.CACHE;
             }
             if (failOpen) {
                 cache = Collections.emptyMap();
-                SkipperLogger.log("[skipper] API failed, no valid cache — running all tests (fail-open).");
-                return;
+                SkipperLogger.warn("Spreadsheet could not be loaded (" + err.getMessage()
+                        + ") and no valid cache — running all tests (fail-open).");
+                return Source.FAIL_OPEN;
             }
             if (err instanceof IOException ioEx) throw ioEx;
             throw new IOException("[skipper] Initialization failed", err);
@@ -102,7 +110,7 @@ public final class SkipperResolver {
             payload.put("entries", serialized);
             Files.writeString(Path.of(path), MAPPER.writeValueAsString(payload));
         } catch (Exception e) {
-            SkipperLogger.warn("[skipper] Could not write cache file \"" + path + "\": " + e.getMessage());
+            SkipperLogger.warn("Could not write cache file \"" + path + "\": " + e.getMessage());
         }
     }
 
@@ -119,7 +127,7 @@ public final class SkipperResolver {
             Instant savedAt = Instant.parse(savedAtStr);
             long ageSeconds = Instant.now().getEpochSecond() - savedAt.getEpochSecond();
             if (ageSeconds > ttlSeconds) {
-                SkipperLogger.logf("[skipper] Cache file \"%s\" is %ds old (TTL=%ds) — ignoring.",
+                SkipperLogger.logf("Cache file \"%s\" is %ds old (TTL=%ds) — ignoring.",
                         path, ageSeconds, ttlSeconds);
                 return null;
             }
