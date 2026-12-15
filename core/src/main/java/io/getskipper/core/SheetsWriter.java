@@ -38,7 +38,7 @@ public final class SheetsWriter {
     public SheetsWriter(SkipperConfig config, Sheets service) {
         this.config = config;
         this.service = service;
-        this.fetcher = () -> new SheetsClient(config).fetchAll();
+        this.fetcher = () -> new SheetsClient(config, true).fetchAll();
     }
 
     /**

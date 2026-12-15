@@ -33,9 +33,20 @@ public final class SheetsClient {
     private static final Pattern DATE_RE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     private final SkipperConfig config;
+    private final boolean writable;
 
+    /** Requests the write scope only when {@code SKIPPER_MODE=sync}; read-only runs need just a Viewer share. */
     public SheetsClient(SkipperConfig config) {
+        this(config, SkipperMode.fromEnvironment() == SkipperMode.SYNC);
+    }
+
+    public SheetsClient(SkipperConfig config, boolean writable) {
         this.config = config;
+        this.writable = writable;
+    }
+
+    String scope() {
+        return writable ? SheetsScopes.SPREADSHEETS : SheetsScopes.SPREADSHEETS_READONLY;
     }
 
     /**
@@ -221,7 +232,7 @@ public final class SheetsClient {
         byte[] credBytes = config.credentials().resolve();
         GoogleCredentials credentials = GoogleCredentials
                 .fromStream(new ByteArrayInputStream(credBytes))
-                .createScoped(SheetsScopes.SPREADSHEETS);
+                .createScoped(scope());
 
         try {
             return new Sheets.Builder(
