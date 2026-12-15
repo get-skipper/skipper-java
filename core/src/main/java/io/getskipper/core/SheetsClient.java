@@ -11,6 +11,7 @@ import com.google.api.services.sheets.v4.model.SheetProperties;
 import com.google.api.services.sheets.v4.model.Spreadsheet;
 import com.google.api.services.sheets.v4.model.ValueRange;
 import com.google.auth.http.HttpCredentialsAdapter;
+import com.google.auth.oauth2.AccessToken;
 import com.google.auth.oauth2.GoogleCredentials;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -228,11 +229,22 @@ public final class SheetsClient {
         return sheetId;
     }
 
-    Sheets buildService() throws IOException {
+    /**
+     * A pre-issued token ({@code SKIPPER_ACCESS_TOKEN}, e.g. from GitHub OIDC + Workload Identity
+     * Federation) replaces the service-account key; it carries its own scope.
+     */
+    GoogleCredentials googleCredentials(String accessToken) throws IOException {
+        if (accessToken != null && !accessToken.isBlank()) {
+            return GoogleCredentials.create(new AccessToken(accessToken, null));
+        }
         byte[] credBytes = config.credentials().resolve();
-        GoogleCredentials credentials = GoogleCredentials
+        return GoogleCredentials
                 .fromStream(new ByteArrayInputStream(credBytes))
                 .createScoped(scope());
+    }
+
+    Sheets buildService() throws IOException {
+        GoogleCredentials credentials = googleCredentials(System.getenv("SKIPPER_ACCESS_TOKEN"));
 
         try {
             return new Sheets.Builder(
