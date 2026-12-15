@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-15
+
+### Fixed
+
+- A malformed `disabledUntil` no longer disables quarantine for the whole suite: the bad row is kept as enabled and an always-printed warning names the row and sheet; valid rows still apply (#7).
+- The disk cache (`.skipper-cache.json`) is keyed by spreadsheet, sheet and reference sheets; a cache for another configuration, or an old file without a key, is ignored (#8).
+- Sync re-reads the sheet right before writing and recomputes the ids to append and the row indexes to delete, so a concurrent change no longer duplicates or deletes the wrong row (#11). Run sync from a single job.
+
 ## [1.3.0] - 2026-11-11
 
 ### Changed
@@ -65,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `SKIPPER_MODE=sync` to reconcile the spreadsheet after each test run.
 - Support for credentials via `GOOGLE_CREDS_B64` (base64-encoded JSON) or `SKIPPER_CREDENTIALS_FILE` (file path).
 
+[1.3.1]: https://github.com/get-skipper/skipper-java/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/get-skipper/skipper-java/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/get-skipper/skipper-java/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/get-skipper/skipper-java/compare/v1.0.0...v1.1.0
