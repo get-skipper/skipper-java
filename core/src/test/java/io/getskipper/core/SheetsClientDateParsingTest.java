@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -77,5 +78,21 @@ class SheetsClientDateParsingTest {
         assertThatThrownBy(() -> SheetsClient.parseDate("April 1, 2026", 7, "Sheet1"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("YYYY-MM-DD");
+    }
+
+    @Test
+    void parseEntries_malformedDate_keepsRowEnabledAndValidRowsApply() {
+        List<List<Object>> rows = List.of(
+                List.of("testId", "disabledUntil"),
+                List.of("a > bad", "not-a-date"),
+                List.of("a > bad2", "2026-13-45"),
+                List.of("a > good", "2999-01-01"));
+
+        List<TestEntry> entries = SheetsClient.parseEntries("Sheet1", rows, 0, 1, -1);
+
+        assertThat(entries).hasSize(3);
+        assertThat(entries.get(0).disabledUntil()).isNull();
+        assertThat(entries.get(1).disabledUntil()).isNull();
+        assertThat(entries.get(2).disabledUntil()).isEqualTo(Instant.parse("2999-01-02T00:00:00Z"));
     }
 }

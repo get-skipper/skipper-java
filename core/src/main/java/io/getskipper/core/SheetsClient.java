@@ -14,6 +14,7 @@ import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.GoogleCredentials;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -148,6 +149,19 @@ public final class SheetsClient {
         int disabledUntilIdx = indexOf(header, config.disabledUntilColumn());
         int notesIdx = indexOf(header, "notes");
 
+        List<TestEntry> entries = parseEntries(sheetName, rawRows, testIdIdx, disabledUntilIdx, notesIdx);
+
+        SkipperLogger.logf("Sheet \"%s\": %d entries parsed.", sheetName, entries.size());
+        return new SheetFetchResult(sheetName, sheetId, rawRows, header, List.copyOf(entries));
+    }
+
+    /**
+     * Turns the data rows (header in row 0) into entries. A row with a malformed
+     * {@code disabledUntil} is kept as enabled and reported with an always-printed warning, so
+     * one bad cell cannot disable the whole skip list.
+     */
+    static List<TestEntry> parseEntries(String sheetName, List<List<Object>> rawRows,
+            int testIdIdx, int disabledUntilIdx, int notesIdx) {
         List<TestEntry> entries = new ArrayList<>();
         for (int i = 1; i < rawRows.size(); i++) {
             List<Object> row = rawRows.get(i);
@@ -162,7 +176,14 @@ public final class SheetsClient {
                     && row.get(disabledUntilIdx) != null) {
                 String raw = row.get(disabledUntilIdx).toString().strip();
                 if (!raw.isBlank()) {
-                    disabledUntil = parseDate(raw, i + 1, sheetName);
+                    try {
+                        disabledUntil = parseDate(raw, i + 1, sheetName);
+                    } catch (IllegalArgumentException | DateTimeException e) {
+                        // Keep the row as enabled (so sync does not re-add it) and never let one
+                        // bad cell poison the whole load. Always printed: it changes which tests run.
+                        SkipperLogger.warn(e.getMessage() + " The test \"" + testId
+                                + "\" is not quarantined.");
+                    }
                 }
             }
 
@@ -172,9 +193,7 @@ public final class SheetsClient {
 
             entries.add(new TestEntry(testId, disabledUntil, notes));
         }
-
-        SkipperLogger.logf("Sheet \"%s\": %d entries parsed.", sheetName, entries.size());
-        return new SheetFetchResult(sheetName, sheetId, rawRows, header, List.copyOf(entries));
+        return entries;
     }
 
     private int createSheet(Sheets service, String spreadsheetId, String sheetName)
@@ -226,8 +245,8 @@ public final class SheetsClient {
     /**
      * Parses a {@code disabledUntil} date string.
      *
-     * <p>Only {@code YYYY-MM-DD} is accepted. Malformed values throw immediately so bad
-     * spreadsheet data is caught at startup, not silently mid-run.
+     * <p>Only {@code YYYY-MM-DD} is accepted. Malformed values throw; {@link #parseEntries}
+     * catches that per row, warns and keeps the row enabled.
      *
      * <p>The returned instant is the start of the <em>following</em> UTC day, so a test
      * marked disabled until {@code 2026-04-01} remains disabled through the end of that
