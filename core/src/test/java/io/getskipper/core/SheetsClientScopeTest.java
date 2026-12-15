@@ -21,4 +21,21 @@ class SheetsClientScopeTest {
     void writableClient_requestsFullScope() {
         assertThat(new SheetsClient(CONFIG, true).scope()).isEqualTo(SheetsScopes.SPREADSHEETS);
     }
+
+    @Test
+    void accessToken_replacesTheServiceAccountKey() throws Exception {
+        SkipperConfig noKey = SkipperConfig.builder(
+                "dummy-spreadsheet-id", new FileCredentials("./does-not-exist.json")).build();
+        var credentials = new SheetsClient(noKey, false).googleCredentials("tok");
+        assertThat(((com.google.auth.oauth2.GoogleCredentials) credentials).getAccessToken().getTokenValue())
+                .isEqualTo("tok");
+    }
+
+    @Test
+    void withoutToken_resolvesTheConfiguredCredentials() {
+        SkipperConfig noKey = SkipperConfig.builder(
+                "dummy-spreadsheet-id", new FileCredentials("./does-not-exist.json")).build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> new SheetsClient(noKey, false).googleCredentials(null)).isInstanceOf(Exception.class);
+    }
 }
