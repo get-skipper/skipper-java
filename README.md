@@ -117,7 +117,7 @@ class LoginTest extends SkipperPlaywrightTest {
 
 ## Sync Mode
 
-Run with `SKIPPER_MODE=sync` to reconcile the spreadsheet after each test run:
+Run with `SKIPPER_MODE=sync` to reconcile the spreadsheet after each test run. Run sync from a single job: parallel jobs (matrix shards) can still race on the sheet, although Skipper re-reads it right before writing.
 - New test IDs are appended with empty `disabledUntil` (enabled by default)
 - Test IDs no longer present in the suite are removed
 
