@@ -18,6 +18,8 @@ class SkipperResolverCacheTest {
             "dummy-spreadsheet-id",
             new FileCredentials("./service-account-skipper-bot.json")).build();
 
+    private static final String KEY = new SkipperResolver(DUMMY_CONFIG).cacheKey();
+
     @TempDir
     Path tempDir;
 
@@ -33,7 +35,7 @@ class SkipperResolverCacheTest {
 
         resolver.writeCacheFile(cacheFile, entries);
 
-        Map<String, Instant> read = SkipperResolver.readCacheFile(cacheFile, 300);
+        Map<String, Instant> read = SkipperResolver.readCacheFile(cacheFile, 300, KEY);
 
         assertThat(read).isNotNull();
         assertThat(read).containsKey("com/example/authtest.java > authtest > login");
@@ -45,7 +47,7 @@ class SkipperResolverCacheTest {
     @Test
     void readCacheFile_missingFile_returnsNull() {
         String cacheFile = tempDir.resolve("nonexistent.json").toString();
-        assertThat(SkipperResolver.readCacheFile(cacheFile, 300)).isNull();
+        assertThat(SkipperResolver.readCacheFile(cacheFile, 300, KEY)).isNull();
     }
 
     @Test
@@ -58,7 +60,7 @@ class SkipperResolverCacheTest {
         java.nio.file.Files.writeString(Path.of(cacheFile), oldJson);
 
         // TTL of 300 seconds — the 25-year-old cache should be rejected
-        assertThat(SkipperResolver.readCacheFile(cacheFile, 300)).isNull();
+        assertThat(SkipperResolver.readCacheFile(cacheFile, 300, KEY)).isNull();
     }
 
     @Test
@@ -71,9 +73,29 @@ class SkipperResolverCacheTest {
         resolver.writeCacheFile(cacheFile, entries);
 
         // With a generous TTL the cache should be returned
-        Map<String, Instant> result = SkipperResolver.readCacheFile(cacheFile, 3600);
+        Map<String, Instant> result = SkipperResolver.readCacheFile(cacheFile, 3600, KEY);
         assertThat(result).isNotNull();
         assertThat(result).containsKey("com/example/test.java > test > method");
+    }
+
+    @Test
+    void readCacheFile_otherSheetOrNoKey_returnsNull() throws Exception {
+        String cacheFile = tempDir.resolve("cache.json").toString();
+        new SkipperResolver(DUMMY_CONFIG).writeCacheFile(cacheFile, new HashMap<>());
+
+        assertThat(SkipperResolver.readCacheFile(cacheFile, 300, KEY)).isNotNull();
+        for (SkipperConfig other : java.util.List.of(
+                SkipperConfig.builder("dummy-spreadsheet-id", DUMMY_CONFIG.credentials()).sheetName("B").build(),
+                SkipperConfig.builder("other-id", DUMMY_CONFIG.credentials()).build(),
+                SkipperConfig.builder("dummy-spreadsheet-id", DUMMY_CONFIG.credentials())
+                        .referenceSheets(java.util.List.of("shared")).build())) {
+            assertThat(SkipperResolver.readCacheFile(cacheFile, 300, new SkipperResolver(other).cacheKey()))
+                    .isNull();
+        }
+
+        String oldJson = "{\"savedAt\":\"" + Instant.now() + "\",\"entries\":{}}";
+        java.nio.file.Files.writeString(Path.of(cacheFile), oldJson);
+        assertThat(SkipperResolver.readCacheFile(cacheFile, 300, KEY)).isNull();
     }
 
     @Test

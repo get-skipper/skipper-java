@@ -77,7 +77,7 @@ public final class SkipperResolver {
             writeCacheFile(cacheFile, cache);
             return Source.API;
         } catch (Exception err) {
-            Map<String, Instant> fromCache = readCacheFile(cacheFile, cacheTtl);
+            Map<String, Instant> fromCache = readCacheFile(cacheFile, cacheTtl, cacheKey());
             if (fromCache != null) {
                 cache = fromCache;
                 SkipperLogger.warn("Spreadsheet could not be loaded (" + err.getMessage()
@@ -95,6 +95,16 @@ public final class SkipperResolver {
         }
     }
 
+    /** Identifies the data source (spreadsheet, sheet, reference sheets) of a cache file. */
+    String cacheKey() {
+        try {
+            return MAPPER.writeValueAsString(java.util.Arrays.asList(
+                    config.spreadsheetId(), config.sheetName(), config.referenceSheets()));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * Writes the current in-memory cache to disk as JSON so it can be used as a fallback
      * on subsequent runs if the Sheets API is unavailable.
@@ -102,6 +112,7 @@ public final class SkipperResolver {
     void writeCacheFile(String path, Map<String, Instant> entries) {
         try {
             Map<String, Object> payload = new HashMap<>();
+            payload.put("key", cacheKey());
             payload.put("savedAt", Instant.now().toString());
             Map<String, String> serialized = new HashMap<>();
             for (Map.Entry<String, Instant> e : entries.entrySet()) {
@@ -116,12 +127,14 @@ public final class SkipperResolver {
 
     /**
      * Reads the on-disk cache file and returns the entries if the file exists and is within
-     * the TTL window. Returns {@code null} if the file is missing, unreadable, or expired.
+     * the TTL window and was written for {@code key}. Returns {@code null} if the file is
+     * missing, unreadable, expired, written for another configuration, or an old file without a key.
      */
-    static Map<String, Instant> readCacheFile(String path, int ttlSeconds) {
+    static Map<String, Instant> readCacheFile(String path, int ttlSeconds, String key) {
         try {
             String json = Files.readString(Path.of(path));
             Map<String, Object> payload = MAPPER.readValue(json, new TypeReference<>() {});
+            if (!java.util.Objects.equals(payload.get("key"), key)) return null;
             String savedAtStr = (String) payload.get("savedAt");
             if (savedAtStr == null) return null;
             Instant savedAt = Instant.parse(savedAtStr);
