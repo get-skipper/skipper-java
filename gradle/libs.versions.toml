@@ -3,6 +3,7 @@ google-auth        = "1.23.0"
 google-apis-sheets = "v4-rev20240514-2.0.0"
 google-http-client = "1.44.1"
 jackson            = "2.17.1"
+junit4             = "4.13.2"
 junit5             = "5.11.0"
 junit-platform     = "1.11.0"
 testng             = "7.10.2"
@@ -17,6 +18,7 @@ google-apis-sheets          = { module = "com.google.apis:google-api-services-sh
 google-http-client-jackson  = { module = "com.google.http-client:google-http-client-jackson2", version.ref = "google-http-client" }
 jackson-databind            = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 
+junit4                      = { module = "junit:junit", version.ref = "junit4" }
 junit5-api                  = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit5" }
 junit5-engine               = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit5" }
 junit5-params               = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit5" }

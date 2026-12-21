@@ -9,6 +9,7 @@ Disable specific tests remotely — no code changes needed. Tests are skipped wh
 | Artifact | Framework | Description |
 |----------|-----------|-------------|
 | `io.getskipper:skipper-core` | — | Core Google Sheets client, resolver, and writer |
+| `io.getskipper:skipper-junit4` | JUnit 4 (Android unit tests) | `SkipperRule` |
 | `io.getskipper:skipper-junit5` | JUnit 5 | `LauncherSessionListener` + `ExecutionCondition` |
 | `io.getskipper:skipper-testng` | TestNG | `ISuiteListener` + `ITestListener` |
 | `io.getskipper:skipper-cucumber` | Cucumber JVM | `ConcurrentEventListener` plugin |
@@ -89,6 +90,40 @@ steps:
       SKIPPER_SPREADSHEET_ID: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
       SKIPPER_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
 ```
+
+## Usage — JUnit 4 and Android unit tests
+
+For plain JUnit 4 and Android local unit tests (`src/test`, Robolectric included). Instrumented tests (`src/androidTest`) are not covered by this module.
+
+```kotlin
+dependencies {
+    testImplementation("io.getskipper:skipper-junit4:1.5.0")
+}
+```
+
+Add the rule to each test class (or to a shared base class):
+
+```java
+@Rule public SkipperRule skipper = new SkipperRule();
+```
+
+```kotlin
+@get:Rule val skipper = SkipperRule()
+```
+
+Configure it with the same `SKIPPER_*` environment variables as JUnit 5. The working directory of an Android unit test is the module directory, so pass `SKIPPER_CREDENTIALS_FILE` as an absolute path. Gradle does not treat the spreadsheet as a test input: use `--rerun-tasks` or `outputs.upToDateWhen { false }` if the test task must run again after a sheet change.
+
+Test IDs are the same as JUnit 5, `.java` suffix included, also for Kotlin classes:
+
+```
+com/example/AuthTest.java > AuthTest > shouldLogin
+```
+
+Limits:
+
+- The report and the sync run in a JVM shutdown hook. Run sync with a single test JVM (`maxParallelForks = 1`, the default).
+- `@Ignore` tests never reach the rule, so sync sees them as removed: with `SKIPPER_SYNC_ALLOW_DELETE=true` their rows are deleted.
+- `@BeforeClass` and `@ClassRule` still run when every test of the class is disabled.
 
 ## Usage — TestNG
 
