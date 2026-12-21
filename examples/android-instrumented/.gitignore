@@ -1,0 +1,5 @@
+.gradle/
+build/
+local.properties
+.skipper-cache.json
+skipper-report.json
