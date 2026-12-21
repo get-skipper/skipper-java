@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `skipper-junit4`: `SkipperRule` for JUnit 4 and Android local unit tests.
+- `skipper-android` and `SkipperCli` (export and sync): Android instrumented tests. See `examples/android-instrumented`.
 
 ## [1.4.0] - 2026-12-15
 

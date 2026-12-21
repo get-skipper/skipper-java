@@ -10,6 +10,7 @@ Disable specific tests remotely — no code changes needed. Tests are skipped wh
 |----------|-----------|-------------|
 | `io.getskipper:skipper-core` | — | Core Google Sheets client, resolver, and writer |
 | `io.getskipper:skipper-junit4` | JUnit 4 (Android unit tests) | `SkipperRule` |
+| `io.getskipper:skipper-android` | Android instrumented tests | `SkipperRule`, fed by `SkipperCli` on the build machine |
 | `io.getskipper:skipper-junit5` | JUnit 5 | `LauncherSessionListener` + `ExecutionCondition` |
 | `io.getskipper:skipper-testng` | TestNG | `ISuiteListener` + `ITestListener` |
 | `io.getskipper:skipper-cucumber` | Cucumber JVM | `ConcurrentEventListener` plugin |
@@ -93,7 +94,7 @@ steps:
 
 ## Usage — JUnit 4 and Android unit tests
 
-For plain JUnit 4 and Android local unit tests (`src/test`, Robolectric included). Instrumented tests (`src/androidTest`) are not covered by this module.
+For plain JUnit 4 and Android local unit tests (`src/test`, Robolectric included). For instrumented tests (`src/androidTest`) see the next section.
 
 ```kotlin
 dependencies {
@@ -124,6 +125,37 @@ Limits:
 - The report and the sync run in a JVM shutdown hook. Run sync with a single test JVM (`maxParallelForks = 1`, the default).
 - `@Ignore` tests never reach the rule, so sync sees them as removed: with `SKIPPER_SYNC_ALLOW_DELETE=true` their rows are deleted.
 - `@BeforeClass` and `@ClassRule` still run when every test of the class is disabled.
+
+## Usage — Android instrumented tests
+
+The device never reads the spreadsheet, so no credentials end up in an APK:
+
+1. before the build, `SkipperCli export` reads the sheet on the build machine and writes the disabled tests into a resource of the test APK;
+2. on the device, `io.getskipper.android.SkipperRule` skips them;
+3. optionally, `SkipperCli sync` adds the tests found in the Gradle test results to the sheet.
+
+Copy the Gradle block from [`examples/android-instrumented`](examples/android-instrumented/app/build.gradle.kts) into your app module, then add the rule to your test classes:
+
+```java
+@Rule public SkipperRule skipper = new SkipperRule();
+```
+
+```kotlin
+@get:Rule val skipper = SkipperRule()
+```
+
+```bash
+./gradlew connectedDebugAndroidTest                    # export runs automatically
+SKIPPER_MODE=sync ./gradlew skipperSync                # after the tests
+```
+
+The `SKIPPER_*` variables are those of the other integrations; test IDs match JUnit 4 and 5. Gradle passes them to `SkipperCli` through its daemon: use `--no-daemon` in CI.
+
+Limits:
+
+- The test APK holds the state of the sheet at build time: rebuild to pick up changes.
+- Sync adds every test in the results, also those of classes without the rule, which cannot be disabled. Use the rule in all instrumented classes.
+- With `SKIPPER_SYNC_ALLOW_DELETE=true`, sync deletes every row not found in the results, including unit tests sharing the sheet tab. Use a tab of their own for instrumented tests.
 
 ## Usage — TestNG
 
