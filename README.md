@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation("io.getskipper:skipper-junit5:1.1.0")
+    testImplementation("io.getskipper:skipper-junit5:1.5.0")
 }
 ```
 
@@ -161,7 +161,7 @@ Limits:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-testng:1.1.0")
+    testImplementation("io.getskipper:skipper-testng:1.5.0")
 }
 ```
 
@@ -177,7 +177,7 @@ In `testng.xml`:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-cucumber:1.1.0")
+    testImplementation("io.getskipper:skipper-cucumber:1.5.0")
 }
 ```
 
@@ -191,7 +191,7 @@ In `@CucumberOptions`:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-playwright:1.1.0")
+    testImplementation("io.getskipper:skipper-playwright:1.5.0")
     testImplementation("com.microsoft.playwright:playwright:1.44.0")
 }
 ```
