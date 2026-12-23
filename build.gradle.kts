@@ -10,6 +10,11 @@ subprojects {
     }
     apply(plugin = "maven-publish")
 
+    dependencies {
+        // Gradle 9 no longer adds the launcher on its own.
+        "testRuntimeOnly"(rootProject.libs.junit.platform.launcher)
+    }
+
     group = "io.getskipper"
     version = skipperVersion
 
