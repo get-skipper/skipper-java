@@ -42,7 +42,7 @@ repositories {
 }
 
 dependencies {
-    testImplementation("io.getskipper:skipper-junit5:1.5.0")
+    testImplementation("io.getskipper:skipper-junit5:1.5.1")
 }
 ```
 
@@ -98,7 +98,7 @@ For plain JUnit 4 and Android local unit tests (`src/test`, Robolectric included
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-junit4:1.5.0")
+    testImplementation("io.getskipper:skipper-junit4:1.5.1")
 }
 ```
 
@@ -161,7 +161,7 @@ Limits:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-testng:1.5.0")
+    testImplementation("io.getskipper:skipper-testng:1.5.1")
 }
 ```
 
@@ -177,7 +177,7 @@ In `testng.xml`:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-cucumber:1.5.0")
+    testImplementation("io.getskipper:skipper-cucumber:1.5.1")
 }
 ```
 
@@ -191,7 +191,7 @@ In `@CucumberOptions`:
 
 ```kotlin
 dependencies {
-    testImplementation("io.getskipper:skipper-playwright:1.5.0")
+    testImplementation("io.getskipper:skipper-playwright:1.5.1")
     testImplementation("com.microsoft.playwright:playwright:1.44.0")
 }
 ```
