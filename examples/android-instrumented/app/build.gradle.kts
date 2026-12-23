@@ -32,7 +32,7 @@ val skipperExport = tasks.register<JavaExec>("skipperExport") {
     args("export", skipperResources.get().asFile.path)
     outputs.upToDateWhen { false }
 }
-android.sourceSets.getByName("androidTest").resources.srcDir(skipperResources)
+android.sourceSets.getByName("androidTest").resources.srcDir(skipperResources.get().asFile)
 tasks.matching { it.name.matches(Regex("process.*AndroidTestJavaRes")) }.configureEach {
     dependsOn(skipperExport)
 }
