@@ -10,6 +10,11 @@ subprojects {
     }
     apply(plugin = "maven-publish")
 
+    dependencies {
+        // The launcher must match the JUnit version, not the one bundled with Gradle.
+        "testRuntimeOnly"(rootProject.libs.junit.platform.launcher)
+    }
+
     group = "io.getskipper"
     version = skipperVersion
 
