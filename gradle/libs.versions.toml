@@ -1,16 +1,16 @@
 [versions]
-google-auth        = "1.23.0"
+google-auth        = "1.61.0"
 google-apis-sheets = "v4-rev20240514-2.0.0"
-google-http-client = "1.44.1"
-jackson            = "2.17.1"
+google-http-client = "2.2.1"
+jackson            = "2.23.1"
 junit4             = "4.13.2"
-junit5             = "5.11.0"
-junit-platform     = "1.11.0"
-testng             = "7.10.2"
-cucumber           = "7.18.0"
-playwright         = "1.44.0"
-mockito            = "5.12.0"
-assertj            = "3.26.0"
+junit5             = "6.1.3"
+junit-platform     = "6.1.3"
+testng             = "7.12.0"
+cucumber           = "8.1.0"
+playwright         = "1.66.1"
+mockito            = "5.25.0"
+assertj            = "3.27.7"
 
 [libraries]
 google-auth-library         = { module = "com.google.auth:google-auth-library-oauth2-http", version.ref = "google-auth" }
