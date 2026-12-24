@@ -119,7 +119,8 @@ public final class SheetsClient {
                 TestEntry existing = target.get(idx.get(key));
                 if (isMoreRestrictive(entry.disabledUntil(), existing.disabledUntil())) {
                     target.set(idx.get(key),
-                            new TestEntry(existing.testId(), entry.disabledUntil(), existing.notes()));
+                            new TestEntry(existing.testId(), entry.disabledUntil(), existing.notes(),
+                                    entry.owner(), entry.issue(), entry.reason()));
                 }
             } else {
                 idx.put(key, target.size());
@@ -162,7 +163,13 @@ public final class SheetsClient {
         int disabledUntilIdx = indexOf(header, config.disabledUntilColumn());
         int notesIdx = indexOf(header, "notes");
 
-        List<TestEntry> entries = parseEntries(sheetName, rawRows, testIdIdx, disabledUntilIdx, notesIdx);
+        int[] optional = {
+            indexOf(header, config.ownerColumn()),
+            indexOf(header, config.issueColumn()),
+            indexOf(header, config.reasonColumn())
+        };
+        List<TestEntry> entries =
+                parseEntries(sheetName, rawRows, testIdIdx, disabledUntilIdx, notesIdx, optional);
 
         SkipperLogger.logf("Sheet \"%s\": %d entries parsed.", sheetName, entries.size());
         return new SheetFetchResult(sheetName, sheetId, rawRows, header, List.copyOf(entries));
@@ -175,6 +182,13 @@ public final class SheetsClient {
      */
     static List<TestEntry> parseEntries(String sheetName, List<List<Object>> rawRows,
             int testIdIdx, int disabledUntilIdx, int notesIdx) {
+        return parseEntries(sheetName, rawRows, testIdIdx, disabledUntilIdx, notesIdx,
+                new int[] {-1, -1, -1});
+    }
+
+    /** @param optional indexes of the owner, issue and reason columns, -1 when absent */
+    static List<TestEntry> parseEntries(String sheetName, List<List<Object>> rawRows,
+            int testIdIdx, int disabledUntilIdx, int notesIdx, int[] optional) {
         List<TestEntry> entries = new ArrayList<>();
         for (int i = 1; i < rawRows.size(); i++) {
             List<Object> row = rawRows.get(i);
@@ -204,9 +218,16 @@ public final class SheetsClient {
                     ? row.get(notesIdx).toString()
                     : "";
 
-            entries.add(new TestEntry(testId, disabledUntil, notes));
+            entries.add(new TestEntry(testId, disabledUntil, notes,
+                    cell(row, optional[0]), cell(row, optional[1]), cell(row, optional[2])));
         }
         return entries;
+    }
+
+    private static String cell(List<Object> row, int index) {
+        return index >= 0 && index < row.size() && row.get(index) != null
+                ? row.get(index).toString().strip()
+                : "";
     }
 
     private int createSheet(Sheets service, String spreadsheetId, String sheetName)

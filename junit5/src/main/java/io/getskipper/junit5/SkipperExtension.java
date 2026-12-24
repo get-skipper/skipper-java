@@ -38,6 +38,11 @@ public class SkipperExtension implements ExecutionCondition {
             return ENABLED;
         }
 
+        String failure = System.getProperty(SkipperSessionListener.PROP_POLICY_FAILURE);
+        if (failure != null) {
+            throw new io.getskipper.core.QuarantineLimitException(failure);
+        }
+
         SkipperResolver resolver = SkipperState.getResolver();
         if (resolver == null) {
             // Gradle test workers may load LauncherSessionListener and ExecutionCondition in

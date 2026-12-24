@@ -24,7 +24,10 @@ public record SkipperConfig(
         String sheetName,
         List<String> referenceSheets,
         String testIdColumn,
-        String disabledUntilColumn) {
+        String disabledUntilColumn,
+        String ownerColumn,
+        String issueColumn,
+        String reasonColumn) {
 
     public SkipperConfig {
         Objects.requireNonNull(spreadsheetId, "spreadsheetId must not be null");
@@ -32,6 +35,16 @@ public record SkipperConfig(
         referenceSheets = referenceSheets != null ? List.copyOf(referenceSheets) : List.of();
         testIdColumn = testIdColumn != null ? testIdColumn : "testId";
         disabledUntilColumn = disabledUntilColumn != null ? disabledUntilColumn : "disabledUntil";
+        ownerColumn = ownerColumn != null ? ownerColumn : "owner";
+        issueColumn = issueColumn != null ? issueColumn : "issue";
+        reasonColumn = reasonColumn != null ? reasonColumn : "reason";
+    }
+
+    /** Uses the default names for the optional columns. */
+    public SkipperConfig(String spreadsheetId, SkipperCredentials credentials, String sheetName,
+            List<String> referenceSheets, String testIdColumn, String disabledUntilColumn) {
+        this(spreadsheetId, credentials, sheetName, referenceSheets, testIdColumn,
+                disabledUntilColumn, null, null, null);
     }
 
     /** Creates a config from environment variables. Returns {@code null} if {@code SKIPPER_SPREADSHEET_ID} is not set. */
@@ -67,6 +80,9 @@ public record SkipperConfig(
         private List<String> referenceSheets = List.of();
         private String testIdColumn = "testId";
         private String disabledUntilColumn = "disabledUntil";
+        private String ownerColumn;
+        private String issueColumn;
+        private String reasonColumn;
 
         private Builder(String spreadsheetId, SkipperCredentials credentials) {
             this.spreadsheetId = Objects.requireNonNull(spreadsheetId);
@@ -93,9 +109,25 @@ public record SkipperConfig(
             return this;
         }
 
+        public Builder ownerColumn(String ownerColumn) {
+            this.ownerColumn = ownerColumn;
+            return this;
+        }
+
+        public Builder issueColumn(String issueColumn) {
+            this.issueColumn = issueColumn;
+            return this;
+        }
+
+        public Builder reasonColumn(String reasonColumn) {
+            this.reasonColumn = reasonColumn;
+            return this;
+        }
+
         public SkipperConfig build() {
             return new SkipperConfig(spreadsheetId, credentials, sheetName,
-                    referenceSheets, testIdColumn, disabledUntilColumn);
+                    referenceSheets, testIdColumn, disabledUntilColumn,
+                    ownerColumn, issueColumn, reasonColumn);
         }
     }
 }

@@ -55,6 +55,8 @@ public class SkipperPlugin implements ConcurrentEventListener {
             SkipperResolver.Source source = resolver.initialize();
             SkipperState.setResolver(resolver);
             if (source == SkipperResolver.Source.API) SkipperLogger.log("Skipper initialized for Cucumber run.");
+        } catch (io.getskipper.core.QuarantineLimitException e) {
+            throw e;
         } catch (Exception e) {
             System.err.println("[skipper] Failed to initialize: " + e.getMessage());
         }

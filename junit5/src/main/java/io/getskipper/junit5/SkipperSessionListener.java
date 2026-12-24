@@ -40,6 +40,7 @@ import org.junit.platform.launcher.LauncherSessionListener;
 public class SkipperSessionListener implements LauncherSessionListener {
 
     /** System property key for the serialized resolver cache file path. */
+    static final String PROP_POLICY_FAILURE = "skipper.policy.failure";
     static final String PROP_CACHE_FILE = "skipper.cache.file";
 
     /** System property key for the discovered test IDs file path. */
@@ -79,6 +80,10 @@ public class SkipperSessionListener implements LauncherSessionListener {
             System.setProperty(PROP_CACHE_FILE, cacheFile.toString());
             SkipperLogger.logf("Cache written to %s", cacheFile);
 
+        } catch (io.getskipper.core.QuarantineLimitException e) {
+            // The platform swallows listener exceptions: SkipperExtension rethrows it per test.
+            System.setProperty(PROP_POLICY_FAILURE, e.getMessage());
+            System.err.println(e.getMessage());
         } catch (Exception e) {
             System.err.println("[skipper] Failed to initialize: " + e.getMessage());
         }
