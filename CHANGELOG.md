@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-24
+
 ### Fixed
 
 - Sync no longer appends to the primary sheet a test ID that is already listed in a reference sheet.
@@ -111,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `SKIPPER_MODE=sync` to reconcile the spreadsheet after each test run.
 - Support for credentials via `GOOGLE_CREDS_B64` (base64-encoded JSON) or `SKIPPER_CREDENTIALS_FILE` (file path).
 
+[1.6.0]: https://github.com/get-skipper/skipper-java/compare/v1.5.1...v1.6.0
 [1.3.1]: https://github.com/get-skipper/skipper-java/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/get-skipper/skipper-java/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/get-skipper/skipper-java/compare/v1.1.0...v1.2.0

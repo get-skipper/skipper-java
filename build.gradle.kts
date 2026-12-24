@@ -1,6 +1,6 @@
 val skipperVersion = project.findProperty("version")?.toString()
     ?.takeIf { it != "unspecified" }
-    ?: "1.5.1"
+    ?: "1.6.0"
 
 subprojects {
     apply(plugin = "java-library")

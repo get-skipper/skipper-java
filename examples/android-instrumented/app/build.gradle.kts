@@ -1,6 +1,6 @@
 plugins { id("com.android.application") }
 
-val skipperVersion = providers.gradleProperty("skipperVersion").getOrElse("1.5.1")
+val skipperVersion = providers.gradleProperty("skipperVersion").getOrElse("1.6.0")
 
 android {
     namespace = "com.example"
