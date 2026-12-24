@@ -60,7 +60,8 @@ public final class SheetsClient {
         String spreadsheetId = config.spreadsheetId();
 
         SkipperLogger.logf("Fetching spreadsheet metadata for %s", spreadsheetId);
-        Spreadsheet spreadsheet = service.spreadsheets().get(spreadsheetId).execute();
+        Spreadsheet spreadsheet =
+                SheetsRetry.read(() -> service.spreadsheets().get(spreadsheetId).execute());
 
         Map<String, Integer> sheetIdByName = new HashMap<>();
         for (var sheet : spreadsheet.getSheets()) {
@@ -135,9 +136,9 @@ public final class SheetsClient {
 
     private SheetFetchResult fetchSheet(Sheets service, String sheetName, int sheetId)
             throws IOException {
-        ValueRange response = service.spreadsheets().values()
+        ValueRange response = SheetsRetry.read(() -> service.spreadsheets().values()
                 .get(config.spreadsheetId(), sheetName)
-                .execute();
+                .execute());
 
         @SuppressWarnings("unchecked")
         List<List<Object>> rawRows = (List<List<Object>>) (List<?>) (
