@@ -50,6 +50,10 @@ public final class SkipperReporter {
         long quarantineDaysDebt = 0;
         List<String> expiringThisWeek = new ArrayList<>();
         List<String> reenabledThisRun = new ArrayList<>();
+        List<Map<String, String>> tests = new ArrayList<>();
+        List<String> expiredToday = new ArrayList<>();
+        List<String> stale = new ArrayList<>();
+        int staleDays = QuarantinePolicy.staleDays();
 
         for (Map.Entry<String, Instant> e : entries.entrySet()) {
             Instant until = e.getValue();
@@ -62,14 +66,30 @@ public final class SkipperReporter {
                 if (!until.isAfter(weekFromNow)) {
                     expiringThisWeek.add(e.getKey());
                 }
+                Map<String, String> test = new LinkedHashMap<>();
+                test.put("testId", e.getKey());
+                test.put("disabledUntil", expiryDate.minusDays(1).toString());
+                test.putAll(resolver.getDetails(e.getKey()));
+                tests.add(test);
             } else {
                 reenabledThisRun.add(e.getKey());
+                // Days since the test was enabled again, 0 on the first day.
+                long age = ChronoUnit.DAYS.between(until.atZone(ZoneOffset.UTC).toLocalDate(), today);
+                if (age == 0) expiredToday.add(e.getKey());
+                if (staleDays > 0 && age > staleDays) stale.add(e.getKey());
             }
         }
 
         Collections.sort(expiringThisWeek);
         Collections.sort(reenabledThisRun);
-        return new QuarantineReport(suppressedCount, expiringThisWeek, reenabledThisRun, quarantineDaysDebt);
+        Collections.sort(expiredToday);
+        Collections.sort(stale);
+        tests.sort(java.util.Comparator.comparing(t -> t.get("testId")));
+        String source = resolver.getSource() == null
+                ? null
+                : resolver.getSource().name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+        return new QuarantineReport(suppressedCount, expiringThisWeek, reenabledThisRun,
+                quarantineDaysDebt, source, tests, expiredToday, stale);
     }
 
     /**
@@ -97,6 +117,33 @@ public final class SkipperReporter {
         sb.append("| Re-enabled this run | ").append(report.reenabledThisRun().size()).append(" |\n");
         sb.append("| Quarantine-days debt | ").append(report.quarantineDaysDebt()).append(" |\n");
 
+        if (report.source() != null) {
+            sb.append('\n').append("api".equals(report.source()) ? "" : "⚠️ ")
+                    .append("Skip list source: `").append(report.source()).append("`\n");
+        }
+
+        StringBuilder described = new StringBuilder();
+        for (Map<String, String> t : report.tests()) {
+            String extra = java.util.stream.Stream.of("owner", "reason", "issue")
+                    .filter(t::containsKey)
+                    .map(t::get)
+                    .collect(java.util.stream.Collectors.joining(" · "));
+            if (!extra.isEmpty()) {
+                described.append("- `").append(t.get("testId")).append("` until ")
+                        .append(t.get("disabledUntil")).append(" · ").append(extra).append('\n');
+            }
+        }
+        if (described.length() > 0) {
+            sb.append("\n### Quarantined\n\n").append(described);
+        }
+
+        if (!report.stale().isEmpty()) {
+            sb.append("\n### Stale\n\n");
+            for (String id : report.stale()) {
+                sb.append("- `").append(id).append("`\n");
+            }
+        }
+
         if (!report.expiringThisWeek().isEmpty()) {
             sb.append("\n### Expiring this week\n\n");
             for (String id : report.expiringThisWeek()) {
@@ -120,6 +167,10 @@ public final class SkipperReporter {
         map.put("expiringThisWeek", report.expiringThisWeek());
         map.put("reenabledThisRun", report.reenabledThisRun());
         map.put("quarantineDaysDebt", report.quarantineDaysDebt());
+        map.put("source", report.source());
+        map.put("tests", report.tests());
+        map.put("expiredToday", report.expiredToday());
+        map.put("stale", report.stale());
         return MAPPER.writeValueAsString(map);
     }
 }

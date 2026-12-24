@@ -33,6 +33,12 @@ public final class SkipperResolver {
     /** Normalized test ID → disabledUntil (null = in sheet but no date set) */
     private Map<String, Instant> cache;
 
+    /** Set by {@link #initialize()}; null in a resolver restored from a marshaled cache. */
+    private Source source;
+
+    /** Normalized test ID → optional spreadsheet columns (owner, issue, reason). */
+    private Map<String, Map<String, String>> details = new HashMap<>();
+
     /** Reused by SheetsWriter to avoid re-authenticating */
     private Sheets sheetsService;
 
@@ -58,6 +64,24 @@ public final class SkipperResolver {
      * @return where the entries came from; only {@link Source#API} means the spreadsheet was fetched
      */
     public Source initialize() throws IOException {
+        details = new HashMap<>();
+        source = load();
+        // After load(): a policy failure must not turn into a cache or fail-open fallback.
+        QuarantinePolicy.checkMaxQuarantine(cache);
+        return source;
+    }
+
+    /** Where the entries came from, or {@code null} when unknown. */
+    public Source getSource() {
+        return source;
+    }
+
+    /** The optional columns of a test; empty when it has none. */
+    public Map<String, String> getDetails(String testId) {
+        return details.getOrDefault(TestIdHelper.normalize(testId), Map.of());
+    }
+
+    private Source load() throws IOException {
         String cacheFile = System.getenv().getOrDefault("SKIPPER_CACHE_FILE", ".skipper-cache.json");
         int cacheTtl = Integer.parseInt(
                 System.getenv().getOrDefault("SKIPPER_CACHE_TTL", "300"));
@@ -71,7 +95,9 @@ public final class SkipperResolver {
 
             cache = new HashMap<>();
             for (TestEntry entry : result.entries()) {
-                cache.put(TestIdHelper.normalize(entry.testId()), entry.disabledUntil());
+                String key = TestIdHelper.normalize(entry.testId());
+                cache.put(key, entry.disabledUntil());
+                putDetails(key, entry);
             }
             SkipperLogger.logf("Resolver initialized with %d cached entries.", cache.size());
             writeCacheFile(cacheFile, cache);
@@ -80,6 +106,7 @@ public final class SkipperResolver {
             Map<String, Instant> fromCache = readCacheFile(cacheFile, cacheTtl, cacheKey());
             if (fromCache != null) {
                 cache = fromCache;
+                details = readCachedDetails(cacheFile);
                 SkipperLogger.warn("Spreadsheet could not be loaded (" + err.getMessage()
                         + "), using on-disk cache (" + cacheFile + ").");
                 return Source.CACHE;
@@ -93,6 +120,14 @@ public final class SkipperResolver {
             if (err instanceof IOException ioEx) throw ioEx;
             throw new IOException("[skipper] Initialization failed", err);
         }
+    }
+
+    private void putDetails(String key, TestEntry entry) {
+        Map<String, String> columns = new HashMap<>();
+        if (!entry.owner().isEmpty()) columns.put("owner", entry.owner());
+        if (!entry.issue().isEmpty()) columns.put("issue", entry.issue());
+        if (!entry.reason().isEmpty()) columns.put("reason", entry.reason());
+        if (!columns.isEmpty()) details.put(key, columns);
     }
 
     /** Identifies the data source (spreadsheet, sheet, reference sheets) of a cache file. */
@@ -119,6 +154,7 @@ public final class SkipperResolver {
                 serialized.put(e.getKey(), e.getValue() != null ? e.getValue().toString() : null);
             }
             payload.put("entries", serialized);
+            payload.put("details", details);
             Files.writeString(Path.of(path), MAPPER.writeValueAsString(payload));
         } catch (Exception e) {
             SkipperLogger.warn("Could not write cache file \"" + path + "\": " + e.getMessage());
@@ -154,6 +190,16 @@ public final class SkipperResolver {
             return result;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    private static Map<String, Map<String, String>> readCachedDetails(String path) {
+        try {
+            var saved = MAPPER.readTree(Files.readString(Path.of(path))).get("details");
+            return saved == null ? new HashMap<>()
+                    : MAPPER.convertValue(saved, new TypeReference<>() {});
+        } catch (Exception e) {
+            return new HashMap<>();
         }
     }
 
@@ -231,7 +277,9 @@ public final class SkipperResolver {
         SkipperResolver resolver = new SkipperResolver(config);
         resolver.cache = new HashMap<>();
         for (TestEntry entry : entries) {
-            resolver.cache.put(TestIdHelper.normalize(entry.testId()), entry.disabledUntil());
+            String key = TestIdHelper.normalize(entry.testId());
+            resolver.cache.put(key, entry.disabledUntil());
+            resolver.putDetails(key, entry);
         }
         return resolver;
     }
