@@ -64,8 +64,19 @@ public final class SkipperResolver {
      * @return where the entries came from; only {@link Source#API} means the spreadsheet was fetched
      */
     public Source initialize() throws IOException {
+        String cacheFile = System.getenv().getOrDefault("SKIPPER_CACHE_FILE", ".skipper-cache.json");
+        int cacheTtl = Integer.parseInt(
+                System.getenv().getOrDefault("SKIPPER_CACHE_TTL", "300"));
+        boolean failOpen = !"false".equalsIgnoreCase(
+                System.getenv().getOrDefault("SKIPPER_FAIL_OPEN", "true"));
+        return initialize(new SheetsClient(config), cacheFile, cacheTtl, failOpen);
+    }
+
+    /** {@link #initialize()} with the client and settings given, for tests. */
+    Source initialize(SheetsClient client, String cacheFile, int cacheTtl, boolean failOpen)
+            throws IOException {
         details = new HashMap<>();
-        source = load();
+        source = load(client, cacheFile, cacheTtl, failOpen);
         // After load(): a policy failure must not turn into a cache or fail-open fallback.
         QuarantinePolicy.checkMaxQuarantine(cache);
         return source;
@@ -81,15 +92,9 @@ public final class SkipperResolver {
         return details.getOrDefault(TestIdHelper.normalize(testId), Map.of());
     }
 
-    private Source load() throws IOException {
-        String cacheFile = System.getenv().getOrDefault("SKIPPER_CACHE_FILE", ".skipper-cache.json");
-        int cacheTtl = Integer.parseInt(
-                System.getenv().getOrDefault("SKIPPER_CACHE_TTL", "300"));
-        boolean failOpen = !"false".equalsIgnoreCase(
-                System.getenv().getOrDefault("SKIPPER_FAIL_OPEN", "true"));
-
+    private Source load(SheetsClient client, String cacheFile, int cacheTtl, boolean failOpen)
+            throws IOException {
         try {
-            SheetsClient client = new SheetsClient(config);
             FetchAllResult result = client.fetchAll();
             this.sheetsService = result.service();
 
