@@ -109,6 +109,12 @@ public final class SheetsWriter {
 
     private Fetcher fetcher;
 
+    private boolean allowDeletes = "true".equalsIgnoreCase(System.getenv("SKIPPER_SYNC_ALLOW_DELETE"));
+
+    void setAllowDeletes(boolean allowDeletes) {
+        this.allowDeletes = allowDeletes;
+    }
+
     void setFetcher(Fetcher fetcher) {
         this.fetcher = fetcher;
     }
@@ -127,8 +133,9 @@ public final class SheetsWriter {
             discoveredNormalized.add(TestIdHelper.normalize(id));
         }
 
+        // entries() includes the reference sheets: an id listed there is not appended.
         Set<String> existingIds = new HashSet<>();
-        for (TestEntry entry : primary.entries()) {
+        for (TestEntry entry : fetchResult.entries()) {
             existingIds.add(TestIdHelper.normalize(entry.testId()));
         }
 
@@ -148,7 +155,6 @@ public final class SheetsWriter {
             }
         }
 
-        boolean allowDeletes = "true".equalsIgnoreCase(System.getenv("SKIPPER_SYNC_ALLOW_DELETE"));
         if (announce && !allowDeletes && !orphanedRowIndices.isEmpty()) {
             SkipperLogger.logf("%d orphaned row(s) found in \"%s\".",
                     orphanedRowIndices.size(), sheetName);
